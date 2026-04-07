@@ -23,11 +23,31 @@
 
     .form-card { background: #13102a; border: 1px solid #2a2040; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
     label { font-size: 13px; color: #a090c0; margin-bottom: 6px; display: block; }
-    input, select, textarea { width: 100%; padding: 10px 12px; background: #0f0c1a; border: 1px solid #2a2040; border-radius: 8px; color: #e8e0f0; font-size: 14px; font-family: inherit; margin-bottom: 1rem; outline: none; transition: border 0.2s; }
+    input[type="text"], input[type="date"], select, textarea {
+      width: 100%; padding: 10px 12px; background: #0f0c1a; border: 1px solid #2a2040;
+      border-radius: 8px; color: #e8e0f0; font-size: 14px; font-family: inherit;
+      margin-bottom: 1rem; outline: none; transition: border 0.2s;
+    }
     input:focus, select:focus, textarea:focus { border-color: #6a5acd; }
     textarea { min-height: 80px; resize: vertical; }
     select option { background: #13102a; }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+    /* 画像アップロードエリア */
+    .upload-area {
+      border: 2px dashed #3d2d6b; border-radius: 10px; padding: 1.5rem;
+      text-align: center; cursor: pointer; margin-bottom: 1rem;
+      transition: border-color 0.2s, background 0.2s; position: relative;
+    }
+    .upload-area:hover { border-color: #9b59b6; background: #1a1035; }
+    .upload-area.dragover { border-color: #d4a8ff; background: #1e1535; }
+    .upload-area input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; margin: 0; }
+    .upload-icon { font-size: 32px; margin-bottom: 8px; }
+    .upload-text { font-size: 14px; color: #a090c0; }
+    .upload-hint { font-size: 12px; color: #6a5a8a; margin-top: 4px; }
+    .preview-wrap { margin-bottom: 1rem; position: relative; display: none; }
+    .preview-wrap img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 8px; border: 1px solid #3d2d6b; }
+    .preview-remove { position: absolute; top: 8px; right: 8px; background: #2a1a3a; border: 1px solid #6a5acd; color: #d4a8ff; border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; font-family: inherit; }
 
     .btn { width: 100%; padding: 14px; font-size: 15px; font-weight: 600; background: linear-gradient(135deg, #6a5acd, #9b59b6); color: white; border: none; border-radius: 10px; cursor: pointer; font-family: inherit; transition: opacity 0.2s; letter-spacing: 0.05em; }
     .btn:hover { opacity: 0.85; }
@@ -38,7 +58,6 @@
     .result-avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #6a5acd, #9b59b6); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
     .result-name { font-size: 14px; font-weight: 600; color: #d4a8ff; }
     .result-type { font-size: 12px; color: #a090c0; }
-    .result-text { font-size: 14px; line-height: 1.9; color: #e8e0f0; white-space: pre-wrap; }
 
     .section-block { background: #0f0c1a; border-radius: 8px; padding: 1rem; margin-top: 1rem; border-left: 3px solid #6a5acd; }
     .section-title { font-size: 12px; color: #9b59b6; font-weight: 600; margin-bottom: 6px; letter-spacing: 0.05em; }
@@ -68,7 +87,7 @@
   <div class="tags">
     <span class="tag">四柱推命</span>
     <span class="tag">手相・人相</span>
-    <span class="tag">オンライン鑑定</span>
+    <span class="tag">画像鑑定対応</span>
     <span class="tag">完全無料</span>
   </div>
 </header>
@@ -147,6 +166,23 @@
         <option value="感情線・人間関係">感情線・人間関係</option>
         <option value="運命線・仕事運">運命線・仕事運</option>
       </select>
+
+      <!-- 画像アップロードエリア -->
+      <label>手の写真をアップロード（任意・より詳しく鑑定できます）</label>
+      <div class="upload-area" id="upload-area"
+        ondragover="handleDragOver(event)"
+        ondragleave="handleDragLeave(event)"
+        ondrop="handleDrop(event)">
+        <input type="file" id="t-image" accept="image/*" onchange="handleFileSelect(event)" />
+        <div class="upload-icon">🖐</div>
+        <div class="upload-text">手の写真をここにドラッグ、またはクリックして選択</div>
+        <div class="upload-hint">JPG・PNG・WebP対応 ／ 最大5MB</div>
+      </div>
+      <div class="preview-wrap" id="preview-wrap">
+        <img id="preview-img" src="" alt="手の写真プレビュー" />
+        <button class="preview-remove" onclick="removeImage()">✕ 削除</button>
+      </div>
+
       <label>手の特徴や気になる点（任意）</label>
       <textarea id="t-msg" placeholder="例：小指が短い、感情線が二股になっている、など..."></textarea>
       <button class="btn" onclick="runFortune('tesou')" id="t-btn">手相・人相を鑑定する</button>
@@ -173,12 +209,61 @@
 </footer>
 
 <script>
+let imageBase64 = null;
+let imageMimeType = null;
+
 function switchTab(tab, el) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   el.classList.add('active');
   document.getElementById('panel-shichusuimei').style.display = tab === 'shichusuimei' ? 'block' : 'none';
   document.getElementById('panel-tesou').style.display = tab === 'tesou' ? 'block' : 'none';
   document.getElementById('result-card').style.display = 'none';
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('upload-area').classList.add('dragover');
+}
+
+function handleDragLeave(e) {
+  document.getElementById('upload-area').classList.remove('dragover');
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-area').classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) processImage(file);
+}
+
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) processImage(file);
+}
+
+function processImage(file) {
+  if (file.size > 5 * 1024 * 1024) {
+    alert('ファイルサイズは5MB以下にしてください。');
+    return;
+  }
+  imageMimeType = file.type;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const result = e.target.result;
+    imageBase64 = result.split(',')[1];
+    document.getElementById('preview-img').src = result;
+    document.getElementById('preview-wrap').style.display = 'block';
+    document.getElementById('upload-area').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImage() {
+  imageBase64 = null;
+  imageMimeType = null;
+  document.getElementById('preview-wrap').style.display = 'none';
+  document.getElementById('upload-area').style.display = 'block';
+  document.getElementById('t-image').value = '';
 }
 
 function buildPrompt(type) {
@@ -188,7 +273,8 @@ function buildPrompt(type) {
     const time = document.getElementById('s-time').value;
     const concern = document.getElementById('s-concern').value;
     const msg = document.getElementById('s-msg').value;
-    return `あなたは東洋占術師「玄仙」です。厳かで温かみのある口調で四柱推命の鑑定結果をお伝えください。
+    return {
+      text: `あなたは東洋占術師「玄仙」です。厳かで温かみのある口調で四柱推命の鑑定結果をお伝えください。
 
 依頼者: ${name} / 生年月日: ${birth} / 時間帯: ${time} / 気になること: ${concern}
 メッセージ: ${msg || 'なし'}
@@ -206,32 +292,39 @@ function buildPrompt(type) {
 （今月意識すべきこと80字程度）
 
 【玄仙からひとこと】
-（温かい締めくくり60字程度）`;
+（温かい締めくくり60字程度）`,
+      image: null
+    };
   } else {
     const name = document.getElementById('t-name').value || '匿名';
     const hand = document.getElementById('t-hand').value;
     const age = document.getElementById('t-age').value;
     const concern = document.getElementById('t-concern').value;
     const msg = document.getElementById('t-msg').value;
-    return `あなたは東洋占術師「玄仙」です。手相・人相の専門家として厳かで温かみのある口調で鑑定してください。
+    const hasImage = !!imageBase64;
+    return {
+      text: `あなたは東洋占術師「玄仙」です。手相・人相の専門家として厳かで温かみのある口調で鑑定してください。
 
 依頼者: ${name} / 利き手: ${hand} / 年齢層: ${age} / 気になる: ${concern}
-手の特徴: ${msg || 'なし'}
+手の特徴メモ: ${msg || 'なし'}
+${hasImage ? '※ 手の写真が添付されています。実際の手相の線・形・特徴を詳しく読み取って鑑定してください。' : ''}
 
 以下の形式で回答してください:
 
 【手相の全体的な印象】
-（性格・気質100字程度）
+（${hasImage ? '写真から見える手の形・線の質感・全体的な特徴' : '手の形・線の質感・全体的な特徴'}から読み取れる性格・気質100字程度）
 
 【${concern}の鑑定】
-（線の特徴と運気の解釈100字程度）
+（${hasImage ? '写真から見える' : ''}線の特徴と運気の解釈100字程度）
 
 【今月の運気】
 幸運度: [1〜10]/10
 （今月意識すべきこと80字程度）
 
 【玄仙からひとこと】
-（温かい締めくくり60字程度）`;
+（温かい締めくくり60字程度）`,
+      image: hasImage ? { base64: imageBase64, mimeType: imageMimeType } : null
+    };
   }
 }
 
@@ -252,10 +345,11 @@ async function runFortune(type) {
   resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
   try {
+    const promptData = buildPrompt(type);
     const res = await fetch('/api/fortune', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: buildPrompt(type) })
+      body: JSON.stringify({ prompt: promptData.text, image: promptData.image })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || '鑑定に失敗しました');
@@ -276,7 +370,7 @@ async function runFortune(type) {
       }
       html += `<div class="section-block"><div class="section-title">【${title}】</div><div class="section-body">${bodyHtml}</div></div>`;
     }
-    resultBody.innerHTML = html || `<p class="result-text">${text}</p>`;
+    resultBody.innerHTML = html || `<p style="font-size:14px;line-height:1.8">${text}</p>`;
 
   } catch (e) {
     resultBody.innerHTML = '';
