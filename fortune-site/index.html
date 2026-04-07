@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>玄仙の占い館</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Hiragino Kaku Gothic Pro', 'Noto Sans JP', sans-serif; background: #0f0c1a; color: #e8e0f0; min-height: 100vh; }
+
+    header { text-align: center; padding: 3rem 1rem 2rem; border-bottom: 1px solid #2a2040; }
+    .avatar { width: 100px; height: 100px; border-radius: 50%; margin: 0 auto 1rem; background: linear-gradient(135deg, #6a5acd, #9b59b6); display: flex; align-items: center; justify-content: center; font-size: 42px; border: 3px solid #9b59b6; }
+    header h1 { font-size: 2rem; font-weight: 700; color: #d4a8ff; margin-bottom: 0.3rem; letter-spacing: 0.1em; }
+    header p { font-size: 0.95rem; color: #a090c0; }
+    .tags { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 1rem; }
+    .tag { font-size: 12px; padding: 4px 12px; border-radius: 20px; background: #1e1535; color: #b89de0; border: 1px solid #3d2d6b; }
+
+    main { max-width: 680px; margin: 2rem auto; padding: 0 1rem; }
+
+    .tabs { display: flex; gap: 0; border: 1px solid #2a2040; border-radius: 10px; overflow: hidden; margin-bottom: 1.5rem; }
+    .tab { flex: 1; padding: 12px; font-size: 14px; background: transparent; border: none; cursor: pointer; color: #a090c0; transition: background 0.2s; font-family: inherit; }
+    .tab.active { background: #1e1535; color: #d4a8ff; font-weight: 600; }
+
+    .form-card { background: #13102a; border: 1px solid #2a2040; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    label { font-size: 13px; color: #a090c0; margin-bottom: 6px; display: block; }
+    input, select, textarea { width: 100%; padding: 10px 12px; background: #0f0c1a; border: 1px solid #2a2040; border-radius: 8px; color: #e8e0f0; font-size: 14px; font-family: inherit; margin-bottom: 1rem; outline: none; transition: border 0.2s; }
+    input:focus, select:focus, textarea:focus { border-color: #6a5acd; }
+    textarea { min-height: 80px; resize: vertical; }
+    select option { background: #13102a; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+    .btn { width: 100%; padding: 14px; font-size: 15px; font-weight: 600; background: linear-gradient(135deg, #6a5acd, #9b59b6); color: white; border: none; border-radius: 10px; cursor: pointer; font-family: inherit; transition: opacity 0.2s; letter-spacing: 0.05em; }
+    .btn:hover { opacity: 0.85; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .result-card { background: #13102a; border: 1px solid #3d2d6b; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; display: none; }
+    .result-header { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #2a2040; }
+    .result-avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #6a5acd, #9b59b6); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .result-name { font-size: 14px; font-weight: 600; color: #d4a8ff; }
+    .result-type { font-size: 12px; color: #a090c0; }
+    .result-text { font-size: 14px; line-height: 1.9; color: #e8e0f0; white-space: pre-wrap; }
+
+    .section-block { background: #0f0c1a; border-radius: 8px; padding: 1rem; margin-top: 1rem; border-left: 3px solid #6a5acd; }
+    .section-title { font-size: 12px; color: #9b59b6; font-weight: 600; margin-bottom: 6px; letter-spacing: 0.05em; }
+    .section-body { font-size: 14px; color: #e0d8f0; line-height: 1.8; }
+
+    .luck-label { font-size: 12px; color: #a090c0; margin-top: 8px; margin-bottom: 4px; }
+    .luck-bar { height: 8px; border-radius: 4px; background: #1e1535; overflow: hidden; }
+    .luck-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #6a5acd, #d4a8ff); transition: width 1.2s ease; }
+
+    .loading { display: flex; align-items: center; gap: 8px; color: #a090c0; font-size: 14px; }
+    .dots span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #9b59b6; animation: blink 1.2s infinite; margin: 0 2px; }
+    .dots span:nth-child(2) { animation-delay: 0.2s; }
+    .dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink { 0%,80%,100%{opacity:0.2;transform:scale(0.8)} 40%{opacity:1;transform:scale(1)} }
+
+    .error { font-size: 13px; color: #e74c3c; margin-top: 8px; display: none; }
+
+    footer { text-align: center; padding: 2rem 1rem; color: #4a3a6a; font-size: 12px; border-top: 1px solid #1a1530; margin-top: 2rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="avatar">仙</div>
+  <h1>玄仙の占い館</h1>
+  <p>東洋占術師 ・ 四柱推命 ・ 手相鑑定 ・ 経験35年</p>
+  <div class="tags">
+    <span class="tag">四柱推命</span>
+    <span class="tag">手相・人相</span>
+    <span class="tag">オンライン鑑定</span>
+    <span class="tag">完全無料</span>
+  </div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('shichusuimei', this)">四柱推命</button>
+    <button class="tab" onclick="switchTab('tesou', this)">手相・人相</button>
+  </div>
+
+  <!-- 四柱推命フォーム -->
+  <div id="panel-shichusuimei">
+    <div class="form-card">
+      <label>お名前（ニックネーム可）</label>
+      <input type="text" id="s-name" placeholder="例：さくら" />
+      <div class="form-grid">
+        <div>
+          <label>生年月日</label>
+          <input type="date" id="s-birth" />
+        </div>
+        <div>
+          <label>生まれた時間帯</label>
+          <select id="s-time">
+            <option value="不明">わからない</option>
+            <option value="深夜〜早朝（0〜6時）">深夜〜早朝</option>
+            <option value="朝（6〜12時）">朝（6〜12時）</option>
+            <option value="昼〜夕方（12〜18時）">昼〜夕方</option>
+            <option value="夜（18〜24時）">夜（18〜24時）</option>
+          </select>
+        </div>
+      </div>
+      <label>気になること</label>
+      <select id="s-concern">
+        <option value="恋愛・結婚運">恋愛・結婚運</option>
+        <option value="仕事・キャリア運">仕事・キャリア運</option>
+        <option value="金運・財運">金運・財運</option>
+        <option value="健康運">健康運</option>
+        <option value="全体運">全体運（総合）</option>
+      </select>
+      <label>占い師へのメッセージ（任意）</label>
+      <textarea id="s-msg" placeholder="具体的な状況や悩みがあればご記入ください..."></textarea>
+      <button class="btn" onclick="runFortune('shichusuimei')" id="s-btn">四柱推命で鑑定する</button>
+      <p class="error" id="s-error"></p>
+    </div>
+  </div>
+
+  <!-- 手相フォーム -->
+  <div id="panel-tesou" style="display:none">
+    <div class="form-card">
+      <label>お名前（ニックネーム可）</label>
+      <input type="text" id="t-name" placeholder="例：たかし" />
+      <div class="form-grid">
+        <div>
+          <label>利き手</label>
+          <select id="t-hand">
+            <option value="右手">右手</option>
+            <option value="左手">左手</option>
+          </select>
+        </div>
+        <div>
+          <label>年齢層</label>
+          <select id="t-age">
+            <option value="10代">10代</option>
+            <option value="20代">20代</option>
+            <option value="30代">30代</option>
+            <option value="40代">40代</option>
+            <option value="50代以上">50代以上</option>
+          </select>
+        </div>
+      </div>
+      <label>気になる運勢</label>
+      <select id="t-concern">
+        <option value="恋愛・結婚線">恋愛・結婚線</option>
+        <option value="生命線・健康">生命線・健康</option>
+        <option value="知能線・才能">知能線・才能</option>
+        <option value="感情線・人間関係">感情線・人間関係</option>
+        <option value="運命線・仕事運">運命線・仕事運</option>
+      </select>
+      <label>手の特徴や気になる点（任意）</label>
+      <textarea id="t-msg" placeholder="例：小指が短い、感情線が二股になっている、など..."></textarea>
+      <button class="btn" onclick="runFortune('tesou')" id="t-btn">手相・人相を鑑定する</button>
+      <p class="error" id="t-error"></p>
+    </div>
+  </div>
+
+  <!-- 鑑定結果 -->
+  <div class="result-card" id="result-card">
+    <div class="result-header">
+      <div class="result-avatar">仙</div>
+      <div>
+        <div class="result-name">玄仙からの鑑定結果</div>
+        <div class="result-type" id="result-type-label"></div>
+      </div>
+    </div>
+    <div id="result-body"></div>
+  </div>
+</main>
+
+<footer>
+  <p>※ このサイトはAIによる占いエンターテインメントです。参考程度にお楽しみください。</p>
+  <p style="margin-top:6px;">Powered by Claude AI</p>
+</footer>
+
+<script>
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-shichusuimei').style.display = tab === 'shichusuimei' ? 'block' : 'none';
+  document.getElementById('panel-tesou').style.display = tab === 'tesou' ? 'block' : 'none';
+  document.getElementById('result-card').style.display = 'none';
+}
+
+function buildPrompt(type) {
+  if (type === 'shichusuimei') {
+    const name = document.getElementById('s-name').value || '匿名';
+    const birth = document.getElementById('s-birth').value || '不明';
+    const time = document.getElementById('s-time').value;
+    const concern = document.getElementById('s-concern').value;
+    const msg = document.getElementById('s-msg').value;
+    return `あなたは東洋占術師「玄仙」です。厳かで温かみのある口調で四柱推命の鑑定結果をお伝えください。
+
+依頼者: ${name} / 生年月日: ${birth} / 時間帯: ${time} / 気になること: ${concern}
+メッセージ: ${msg || 'なし'}
+
+以下の形式で回答してください:
+
+【命式の特徴】
+（五行バランス・日干の特性など100字程度）
+
+【${concern}について】
+（具体的アドバイスと運気の流れ100字程度）
+
+【今月の運気】
+幸運度: [1〜10]/10
+（今月意識すべきこと80字程度）
+
+【玄仙からひとこと】
+（温かい締めくくり60字程度）`;
+  } else {
+    const name = document.getElementById('t-name').value || '匿名';
+    const hand = document.getElementById('t-hand').value;
+    const age = document.getElementById('t-age').value;
+    const concern = document.getElementById('t-concern').value;
+    const msg = document.getElementById('t-msg').value;
+    return `あなたは東洋占術師「玄仙」です。手相・人相の専門家として厳かで温かみのある口調で鑑定してください。
+
+依頼者: ${name} / 利き手: ${hand} / 年齢層: ${age} / 気になる: ${concern}
+手の特徴: ${msg || 'なし'}
+
+以下の形式で回答してください:
+
+【手相の全体的な印象】
+（性格・気質100字程度）
+
+【${concern}の鑑定】
+（線の特徴と運気の解釈100字程度）
+
+【今月の運気】
+幸運度: [1〜10]/10
+（今月意識すべきこと80字程度）
+
+【玄仙からひとこと】
+（温かい締めくくり60字程度）`;
+  }
+}
+
+async function runFortune(type) {
+  const btn = document.getElementById(type === 'shichusuimei' ? 's-btn' : 't-btn');
+  const errEl = document.getElementById(type === 'shichusuimei' ? 's-error' : 't-error');
+  const resultCard = document.getElementById('result-card');
+  const resultBody = document.getElementById('result-body');
+  const resultTypeLabel = document.getElementById('result-type-label');
+
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = '鑑定中...';
+
+  resultCard.style.display = 'block';
+  resultTypeLabel.textContent = type === 'shichusuimei' ? '四柱推命鑑定' : '手相・人相鑑定';
+  resultBody.innerHTML = '<div class="loading"><div class="dots"><span></span><span></span><span></span></div> 玄仙が命式を読み解いています...</div>';
+  resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  try {
+    const res = await fetch('/api/fortune', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: buildPrompt(type) })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '鑑定に失敗しました');
+
+    const text = data.result;
+    const luckMatch = text.match(/幸運度[:：\s]*(\d+)/);
+    const luckScore = luckMatch ? Math.min(10, Math.max(1, parseInt(luckMatch[1]))) : 7;
+
+    const sections = text.split(/【(.+?)】/).filter(s => s.trim());
+    let html = '';
+    for (let i = 0; i < sections.length; i += 2) {
+      const title = sections[i];
+      const body = (sections[i + 1] || '').trim();
+      if (!title) continue;
+      let bodyHtml = body.replace(/幸運度[:：\s]*\d+\/10/, '');
+      if (title.includes('今月')) {
+        bodyHtml = `<div class="luck-label">幸運度 ${luckScore}/10</div><div class="luck-bar"><div class="luck-fill" style="width:${luckScore * 10}%"></div></div><br>${bodyHtml}`;
+      }
+      html += `<div class="section-block"><div class="section-title">【${title}】</div><div class="section-body">${bodyHtml}</div></div>`;
+    }
+    resultBody.innerHTML = html || `<p class="result-text">${text}</p>`;
+
+  } catch (e) {
+    resultBody.innerHTML = '';
+    errEl.textContent = 'エラーが発生しました：' + e.message;
+    errEl.style.display = 'block';
+  }
+
+  btn.disabled = false;
+  btn.textContent = type === 'shichusuimei' ? '四柱推命で鑑定する' : '手相・人相を鑑定する';
+}
+</script>
+</body>
+</html>
